@@ -74,11 +74,15 @@
       <!-- Card de gravação -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 text-center space-y-4">
         <button id="btnMic" onclick="alternarGravacao()" class="w-20 h-20 mx-auto rounded-full bg-orange-600 text-white shadow-lg flex items-center justify-center hover:bg-orange-700 active:scale-95 transition">
-          <i data-lucide="mic" class="w-9 h-9"></i>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
         </button>
         <p id="statusMic" class="text-sm font-medium text-slate-600">Toque no microfone e descreva o serviço</p>
 
-        <textarea id="textoRelato" rows="8" placeholder="Ex: Pintar uma sala de 20m², duas demãos de tinta branca fosca, cobrar R$ 800 de mão de obra e prazo de 2 dias..." class="w-full text-sm p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none resize-none"></textarea>
+        <textarea id="textoRelato" rows="8" placeholder="Ex: Pintar uma sala de 20m², duas demãos de tinta branca fosca, cobrar R$ 800 de mão de obra e prazo de 2 dias..." class="w-full min-h-[190px] text-sm p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none resize-y"></textarea>
 
         <button id="btnGerar" onclick="gerarOrcamento()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3.5 rounded-xl shadow flex items-center justify-center gap-2 active:scale-95 transition disabled:opacity-60">
           <i data-lucide="sparkles" class="w-5 h-5"></i>
@@ -216,7 +220,9 @@
     let gravando = false;
     let deferredPrompt = null;
 
-    lucide.createIcons();
+    if (typeof lucide !== "undefined") {
+      lucide.createIcons();
+    }
 
     // PWA Install Prompt
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -251,7 +257,7 @@
       if (aba === "historico") renderizarHistorico();
     }
 
-   function usarExemplo(tipo) {
+    function usarExemplo(tipo) {
       const exemplos = {
         pedreiro: "Levantar um muro de 12 metros de comprimento por 2 metros de altura com bloco cerâmico, chapisco e reboco dos dois lados. Mão de obra R$ 2.800, prazo de 6 dias.",
         pintura: "Preciso pintar uma sala de 20 metros quadrados e um corredor, duas demãos de tinta acrílica branco gelo. Tem umas trincas pequenas pra passar massa corrida. Vou cobrar R$ 950 de mão de obra e termino em 2 dias.",
@@ -261,7 +267,7 @@
       };
       document.getElementById("textoRelato").value = exemplos[tipo];
       mostrarToast("Exemplo preenchido!");
-    }}
+    }
 
     // Gravação de Voz (Web Speech API)
     function alternarGravacao() {
