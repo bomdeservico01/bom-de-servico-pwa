@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bom de Serviço - Orçamentos por Voz</title>
+  <meta name="theme-color" content="#ea580c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Bom de Serviço","short_name":"Bom de Serviço","start_url":".","display":"standalone","background_color":"#f8fafc","theme_color":"#ea580c"}' />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1.05); box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .recording {
+      animation: pulse-ring 1.5s infinite;
+      background-color: #ef4444 !important;
+    }
+    body { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Cabeçalho -->
+  <header class="bg-orange-600 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="bg-white/20 p-2 rounded-lg">
+          <i data-lucide="wrench" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">Bom de Serviço</h1>
+          <p class="text-[11px] text-orange-100">Orçamento rápido por voz</p>
+        </div>
+      </div>
+      <button id="btnInstalar" class="bg-white text-orange-600 text-xs font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1 active:scale-95 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        Instalar App
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24">
+
+    <!-- ABA 1: NOVO ORÇAMENTO -->
+    <section id="tab-novo" class="space-y-4">
+      <!-- Exemplos rápidos -->
+      <div>
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Exemplos rápidos</p>
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <button onclick="usarExemplo('pintura')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+            🎨 Pintura
+          </button>
+          <button onclick="usarExemplo('eletrica')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+            ⚡ Elétrica
+          </button>
+          <button onclick="usarExemplo('hidraulica')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+            🚰 Hidráulica
+          </button>
+        </div>
+      </div>
+
+      <!-- Card de gravação -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 text-center space-y-4">
+        <button id="btnMic" onclick="alternarGravacao()" class="w-20 h-20 mx-auto rounded-full bg-orange-600 text-white shadow-lg flex items-center justify-center hover:bg-orange-700 active:scale-95 transition">
+          <i data-lucide="mic" class="w-9 h-9"></i>
+        </button>
+        <p id="statusMic" class="text-sm font-medium text-slate-600">Toque no microfone e descreva o serviço</p>
+
+        <textarea id="textoRelato" rows="4" placeholder="Ex: Pintar uma sala de 20m², duas demãos de tinta branca fosca, cobrar R$ 800 de mão de obra e prazo de 2 dias..." class="w-full text-sm p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none resize-none"></textarea>
+
+        <button id="btnGerar" onclick="gerarOrcamento()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2 active:scale-95 transition disabled:opacity-60">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span>Gerar Orçamento</span>
+        </button>
+      </div>
+
+      <!-- Área de loading -->
+      <div id="boxLoading" class="hidden bg-orange-50 border border-orange-200 rounded-2xl p-5 text-center space-y-2">
+        <div class="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p class="text-sm font-semibold text-orange-800">Montando orçamento e lista de materiais...</p>
+        <p class="text-xs text-orange-600">Se o servidor estava descansando, pode levar alguns segundinhos.</p>
+      </div>
+
+      <!-- Área de erro -->
+      <div id="boxErro" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm rounded-2xl p-4"></div>
+
+      <!-- Resultado -->
+      <div id="boxResultado" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-4 h-4 text-orange-600"></i>
+            Orçamento Pronto
+          </h2>
+          <span class="text-[11px] bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">Salvo no Histórico</span>
+        </div>
+
+        <div id="conteudoResultado" class="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100"></div>
+
+        <!-- Botões de ação -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="copiarResultado()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            Copiar Texto
+          </button>
+          <button onclick="enviarWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            WhatsApp
+          </button>
+        </div>
+
+        <!-- Ajuste -->
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <p class="text-xs font-semibold text-slate-500">Precisa ajustar algum valor ou item?</p>
+          <div class="flex gap-2">
+            <input id="inputAjuste" type="text" placeholder="Ex: Mude o prazo para 3 dias e adicione lixa 120" class="flex-1 text-xs p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 outline-none" />
+            <button onclick="ajustarOrcamento()" class="bg-orange-100 hover:bg-orange-200 text-orange-700 text-xs font-bold px-3 rounded-xl shrink-0">
+              Ajustar
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: HISTÓRICO -->
+    <section id="tab-historico" class="hidden space-y-4">
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+        <input id="buscaHistorico" oninput="renderizarHistorico()" type="text" placeholder="Buscar nos orçamentos salvos..." class="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none" />
+      </div>
+      <div id="listaHistorico" class="space-y-3"></div>
+    </section>
+
+    <!-- ABA 3: PERFIL -->
+    <section id="tab-perfil" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <h2 class="font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="user" class="w-5 h-5 text-orange-600"></i>
+          Assinatura Profissional
+        </h2>
+        <p class="text-xs text-slate-500">Salve seus dados para adicionar automaticamente no final dos orçamentos enviados pelo WhatsApp.</p>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Seu Nome / Empresa</label>
+            <input id="perfilNome" type="text" placeholder="Ex: João Silva - Pinturas" class="w-full text-sm p-2.5 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Especialidade</label>
+            <input id="perfilEspecialidade" type="text" placeholder="Ex: Pintor e Reformas em Geral" class="w-full text-sm p-2.5 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp / Telefone</label>
+            <input id="perfilTelefone" type="text" placeholder="Ex: (17) 99999-9999" class="w-full text-sm p-2.5 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <label class="flex items-center gap-2 pt-1 cursor-pointer">
+            <input id="perfilAtivo" type="checkbox" class="w-4 h-4 accent-orange-600" checked />
+            <span class="text-xs font-medium text-slate-700">Incluir assinatura automaticamente ao copiar/enviar</span>
+          </label>
+        </div>
+
+        <button onclick="salvarPerfil()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl shadow text-sm">
+          Salvar Perfil
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navegação Inferior -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30">
+    <div class="max-w-lg mx-auto grid grid-cols-3">
+      <button onclick="trocarAba('novo')" id="nav-novo" class="py-2.5 flex flex-col items-center gap-0.5 text-orange-600 font-semibold">
+        <i data-lucide="mic" class="w-5 h-5"></i>
+        <span class="text-[11px]">Novo</span>
+      </button>
+      <button onclick="trocarAba('historico')" id="nav-historico" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+        <i data-lucide="history" class="w-5 h-5"></i>
+        <span class="text-[11px]">Histórico</span>
+      </button>
+      <button onclick="trocarAba('perfil')" id="nav-perfil" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+        <i data-lucide="user" class="w-5 h-5"></i>
+        <span class="text-[11px]">Perfil</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal de instalação -->
+  <div id="modalInstalar" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 max-w-sm w-full space-y-3">
+      <h3 class="font-bold text-slate-800">Como instalar no celular</h3>
+      <p class="text-xs text-slate-600"><strong>Android (Chrome):</strong> toque nos 3 pontinhos no canto superior direito e escolha <em>"Adicionar à tela inicial"</em>.</p>
+      <p class="text-xs text-slate-600"><strong>iPhone (Safari):</strong> toque no ícone de <em>Compartilhar</em> e depois em <em>"Adicionar à Tela de Início"</em>.</p>
+      <button onclick="document.getElementById('modalInstalar').classList.add('hidden')" class="w-full bg-orange-600 text-white text-sm font-bold py-2 rounded-xl">Entendi</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg z-50"></div>
+
+  <script>
+    const API_URL = "https://bom-de-servico.onrender.com/api/orcamento";
+    let ultimoResultado = "";
+    let recognition = null;
+    let gravando = false;
+    let deferredPrompt = null;
+
+    lucide.createIcons();
+
+    // PWA Install Prompt
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    document.getElementById("btnInstalar").addEventListener("click", async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      } else {
+        document.getElementById("modalInstalar").classList.remove("hidden");
+      }
+    });
+
+    function mostrarToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function trocarAba(aba) {
+      ["novo", "historico", "perfil"].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== aba);
+        const btn = document.getElementById(`nav-${id}`);
+        btn.classList.toggle("text-orange-600", id === aba);
+        btn.classList.toggle("font-semibold", id === aba);
+        btn.classList.toggle("text-slate-500", id !== aba);
+      });
+      if (aba === "historico") renderizarHistorico();
+    }
+
+    function usarExemplo(tipo) {
+      const exemplos = {
+        pintura: "Preciso pintar uma sala de 20 metros quadrados e um corredor, duas demãos de tinta acrílica branco gelo. Tem umas trincas pequenas pra passar massa corrida. Vou cobrar R$ 950 de mão de obra e termino em 2 dias.",
+        eletrica: "Trocar o quadro de distribuição antigo por um novo de 12 disjuntores, instalar 4 tomadas 20A e um chuveiro 220V. Mão de obra R$ 650, serviço para 1 dia.",
+        hidraulica: "Consertar vazamento embaixo da pia da cozinha, trocar o sifão, o engate flexível e instalar uma torneira nova. Mão de obra R$ 220, faço hoje mesmo."
+      };
+      document.getElementById("textoRelato").value = exemplos[tipo];
+      mostrarToast("Exemplo preenchido!");
+    }
+
+    // Gravação de Voz (Web Speech API)
+    function alternarGravacao() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        mostrarToast("Seu navegador não suporta gravação de voz.");
+        return;
+      }
+      const btn = document.getElementById("btnMic");
+      const status = document.getElementById("statusMic");
+
+      if (gravando) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = "pt-BR";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      const textarea = document.getElementById("textoRelato");
+      const textoInicial = textarea.value ? textarea.value + " " : "";
+
+      recognition.onstart = () => {
+        gravando = true;
+        btn.classList.add("recording");
+        status.textContent = "Ouvindo... toque novamente para parar.";
+      };
+
+      recognition.onresult = (event) => {
+        let transcricao = "";
+        for (let i = 0; i < event.results.length; i++) {
+          transcricao += event.results[i][0].transcript;
+        }
+        textarea.value = textoInicial + transcricao;
+      };
+
+      recognition.onerror = () => {
+        mostrarToast("Erro ao capturar áudio. Verifique a permissão.");
+      };
+
+      recognition.onend = () => {
+        gravando = false;
+        btn.classList.remove("recording");
+        status.textContent = "Toque no microfone e descreva o serviço";
+      };
+
+      recognition.start();
+    }
+
+    async function chamarAPI(texto) {
+      const boxLoading = document.getElementById("boxLoading");
+      const boxErro = document.getElementById("boxErro");
+      const boxResultado = document.getElementById("boxResultado");
+      const btnGerar = document.getElementById("btnGerar");
+
+      boxLoading.classList.remove("hidden");
+      boxErro.classList.add("hidden");
+      btnGerar.disabled = true;
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texto })
+        });
+        const dados = await resp.json();
+        if (!dados.ok) {
+          throw new Error(dados.erro || "Erro ao gerar orçamento no servidor.");
+        }
+        ultimoResultado = dados.resultado;
+        document.getElementById("conteudoResultado").textContent = ultimoResultado;
+        boxResultado.classList.remove("hidden");
+        salvarNoHistorico(texto, ultimoResultado);
+        boxResultado.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        boxErro.textContent = "Ops! Não foi possível gerar agora: " + err.message;
+        boxErro.classList.remove("hidden");
+      } finally {
+        boxLoading.classList.add("hidden");
+        btnGerar.disabled = false;
+      }
+    }
+
+    function gerarOrcamento() {
+      const texto = document.getElementById("textoRelato").value.trim();
+      if (!texto) {
+        mostrarToast("Descreva ou grave o serviço primeiro.");
+        return;
+      }
+      chamarAPI(texto);
+    }
+
+    function ajustarOrcamento() {
+      const ajuste = document.getElementById("inputAjuste").value.trim();
+      if (!ajuste || !ultimoResultado) {
+        mostrarToast("Digite o que deseja ajustar.");
+        return;
+      }
+      const promptAjuste = `Orçamento anterior:\n${ultimoResultado}\n\nFaça o seguinte ajuste e reescreva completo:\n${ajuste}`;
+      document.getElementById("inputAjuste").value = "";
+      chamarAPI(promptAjuste);
+    }
+
+    function textoComAssinatura() {
+      const p = JSON.parse(localStorage.getItem("bds_perfil") || "{}");
+      if (p.ativo && (p.nome || p.telefone)) {
+        const linhas = ["", "---"];
+        if (p.nome) linhas.push(p.nome);
+        if (p.especialidade) linhas.push(p.especialidade);
+        if (p.telefone) linhas.push("WhatsApp: " + p.telefone);
+        return ultimoResultado + "\n" + linhas.join("\n");
+      }
+      return ultimoResultado;
+    }
+
+    function copiarResultado() {
+      navigator.clipboard.writeText(textoComAssinatura());
+      mostrarToast("Orçamento copiado!");
+    }
+
+    function enviarWhatsApp() {
+      const url = "https://wa.me/?text=" + encodeURIComponent(textoComAssinatura());
+      window.open(url, "_blank");
+    }
+
+    // Histórico
+    function salvarNoHistorico(relato, resultado) {
+      const lista = JSON.parse(localStorage.getItem("bds_historico") || "[]");
+      lista.unshift({
+        id: Date.now(),
+        data: new Date().toLocaleString("pt-BR"),
+        relato: relato.slice(0, 80),
+        resultado
+      });
+      localStorage.setItem("bds_historico", JSON.stringify(lista.slice(0, 50)));
+    }
+
+    function renderizarHistorico() {
+      const busca = document.getElementById("buscaHistorico").value.toLowerCase();
+      const lista = JSON.parse(localStorage.getItem("bds_historico") || "[]")
+        .filter(item => item.resultado.toLowerCase().includes(busca) || item.relato.toLowerCase().includes(busca));
+
+      const container = document.getElementById("listaHistorico");
+      if (!lista.length) {
+        container.innerHTML = `<p class="text-center text-sm text-slate-400 py-10">Nenhum orçamento salvo ainda.</p>`;
+        return;
+      }
+
+      container.innerHTML = lista.map(item => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] text-slate-400 font-medium">${item.data}</span>
+            <button onclick="excluirItem(${item.id})" class="text-red-500 text-xs font-semibold">Excluir</button>
+          </div>
+          <p class="text-xs text-slate-700 line-clamp-3 whitespace-pre-wrap">${item.resultado}</p>
+          <div class="flex gap-2 pt-1">
+            <button onclick="abrirItem(${item.id})" class="flex-1 bg-orange-50 text-orange-700 text-xs font-bold py-1.5 rounded-lg">Abrir</button>
+            <button onclick="copiarItem(${item.id})" class="flex-1 bg-slate-100 text-slate-700 text-xs font-bold py-1.5 rounded-lg">Copiar</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function abrirItem(id) {
+      const lista = JSON.parse(localStorage.getItem("bds_historico") || "[]");
+      const item = lista.find(i => i.id === id);
+      if (item) {
+        ultimoResultado = item.resultado;
+        document.getElementById("conteudoResultado").textContent = ultimoResultado;
+        document.getElementById("boxResultado").classList.remove("hidden");
+        trocarAba("novo");
+      }
+    }
+
+    function copiarItem(id) {
+      const lista = JSON.parse(localStorage.getItem("bds_historico") || "[]");
+      const item = lista.find(i => i.id === id);
+      if (item) {
+        navigator.clipboard.writeText(item.resultado);
+        mostrarToast("Copiado!");
+      }
+    }
+
+    function excluirItem(id) {
+      const lista = JSON.parse(localStorage.getItem("bds_historico") || "[]").filter(i => i.id !== id);
+      localStorage.setItem("bds_historico", JSON.stringify(lista));
+      renderizarHistorico();
+    }
+
+    // Perfil
+    function carregarPerfil() {
+      const p = JSON.parse(localStorage.getItem("bds_perfil") || '{"ativo":true}');
+      document.getElementById("perfilNome").value = p.nome || "";
+      document.getElementById("perfilEspecialidade").value = p.especialidade || "";
+      document.getElementById("perfilTelefone").value = p.telefone || "";
+      document.getElementById("perfilAtivo").checked = p.ativo !== false;
+    }
+
+    function salvarPerfil() {
+      const p = {
+        nome: document.getElementById("perfilNome").value.trim(),
+        especialidade: document.getElementById("perfilEspecialidade").value.trim(),
+        telefone: document.getElementById("perfilTelefone").value.trim(),
+        ativo: document.getElementById("perfilAtivo").checked
+      };
+      localStorage.setItem("bds_perfil", JSON.stringify(p));
+      mostrarToast("Perfil salvo!");
+    }
+
+    carregarPerfil();
+  </script>
+</body>
+</html>
