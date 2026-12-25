@@ -53,14 +53,20 @@
       <div>
         <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Exemplos rápidos</p>
         <div class="flex gap-2 overflow-x-auto pb-1">
-          <button onclick="usarExemplo('pintura')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
-            🎨 Pintura
+          <button onclick="usarExemplo('pedreiro')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+            🧱 Pedreiros
           </button>
-          <button onclick="usarExemplo('eletrica')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
-            ⚡ Elétrica
+          <button onclick="usarExemplo('pintura')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+            🎨 Pintores
           </button>
           <button onclick="usarExemplo('hidraulica')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
-            🚰 Hidráulica
+            🚰 Encanadores
+          </button>
+          <button onclick="usarExemplo('eletrica')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+            ⚡ Eletricistas
+          </button>
+          <button onclick="usarExemplo('calheiro')" class="shrink-0 bg-white border border-slate-200 hover:border-orange-400 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-full shadow-sm">
+            🏠 Calheiros
           </button>
         </div>
       </div>
@@ -72,7 +78,7 @@
         </button>
         <p id="statusMic" class="text-sm font-medium text-slate-600">Toque no microfone e descreva o serviço</p>
 
-        <textarea id="textoRelato" rows="4" placeholder="Ex: Pintar uma sala de 20m², duas demãos de tinta branca fosca, cobrar R$ 800 de mão de obra e prazo de 2 dias..." class="w-full text-sm p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none resize-none"></textarea>
+        <textarea id="textoRelato" rows="8" placeholder="Ex: Pintar uma sala de 20m², duas demãos de tinta branca fosca, cobrar R$ 800 de mão de obra e prazo de 2 dias..." class="w-full text-sm p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none resize-none"></textarea>
 
         <button id="btnGerar" onclick="gerarOrcamento()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2 active:scale-95 transition disabled:opacity-60">
           <i data-lucide="sparkles" class="w-5 h-5"></i>
@@ -245,15 +251,17 @@
       if (aba === "historico") renderizarHistorico();
     }
 
-    function usarExemplo(tipo) {
+   function usarExemplo(tipo) {
       const exemplos = {
+        pedreiro: "Levantar um muro de 12 metros de comprimento por 2 metros de altura com bloco cerâmico, chapisco e reboco dos dois lados. Mão de obra R$ 2.800, prazo de 6 dias.",
         pintura: "Preciso pintar uma sala de 20 metros quadrados e um corredor, duas demãos de tinta acrílica branco gelo. Tem umas trincas pequenas pra passar massa corrida. Vou cobrar R$ 950 de mão de obra e termino em 2 dias.",
+        hidraulica: "Consertar vazamento embaixo da pia da cozinha, trocar o sifão, o engate flexível e instalar uma torneira nova. Mão de obra R$ 220, faço hoje mesmo.",
         eletrica: "Trocar o quadro de distribuição antigo por um novo de 12 disjuntores, instalar 4 tomadas 20A e um chuveiro 220V. Mão de obra R$ 650, serviço para 1 dia.",
-        hidraulica: "Consertar vazamento embaixo da pia da cozinha, trocar o sifão, o engate flexível e instalar uma torneira nova. Mão de obra R$ 220, faço hoje mesmo."
+        calheiro: "Fabricar e instalar 15 metros de calha galvanizada de corte 30, 2 bocais, 12 metros de tubo de descida e vedação com PU. Mão de obra e instalação R$ 1.400, prazo de 2 dias."
       };
       document.getElementById("textoRelato").value = exemplos[tipo];
       mostrarToast("Exemplo preenchido!");
-    }
+    }}
 
     // Gravação de Voz (Web Speech API)
     function alternarGravacao() {
