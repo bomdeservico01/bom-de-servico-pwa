@@ -114,9 +114,17 @@
 
         <!-- Botões de ação -->
         <div class="grid grid-cols-2 gap-2">
+          <button onclick="copiarCliente()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+            Copiar p/ Cliente
+          </button>
+          <button onclick="copiarLojas()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
+            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+            Copiar p/ Lojas
+          </button>
           <button onclick="copiarResultado()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
             <i data-lucide="copy" class="w-4 h-4"></i>
-            Copiar Texto
+            Copiar Tudo
           </button>
           <button onclick="enviarWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
             <i data-lucide="message-circle" class="w-4 h-4"></i>
@@ -373,25 +381,50 @@
       chamarAPI(promptAjuste);
     }
 
-    function textoComAssinatura() {
+    function separarSecoes(texto) {
+      const regexMateriais = /(\n\s*(?:2\)|#{1,3}|\*{1,2})?\s*\*?LISTA DE MATERIAIS\*?.*)/is;
+      const match = texto.match(regexMateriais);
+      if (match) {
+        const indice = match.index;
+        return {
+          cliente: texto.slice(0, indice).trim(),
+          lojas: texto.slice(indice).trim()
+        };
+      }
+      return { cliente: texto.trim(), lojas: texto.trim() };
+    }
+
+    function aplicarAssinatura(texto) {
       const p = JSON.parse(localStorage.getItem("bds_perfil") || "{}");
       if (p.ativo && (p.nome || p.telefone)) {
         const linhas = ["", "---"];
         if (p.nome) linhas.push(p.nome);
         if (p.especialidade) linhas.push(p.especialidade);
         if (p.telefone) linhas.push("WhatsApp: " + p.telefone);
-        return ultimoResultado + "\n" + linhas.join("\n");
+        return texto + "\n" + linhas.join("\n");
       }
-      return ultimoResultado;
+      return texto;
+    }
+
+    function copiarCliente() {
+      const { cliente } = separarSecoes(ultimoResultado);
+      navigator.clipboard.writeText(aplicarAssinatura(cliente));
+      mostrarToast("Orçamento do Cliente copiado!");
+    }
+
+    function copiarLojas() {
+      const { lojas } = separarSecoes(ultimoResultado);
+      navigator.clipboard.writeText(lojas);
+      mostrarToast("Lista para Lojas copiada!");
     }
 
     function copiarResultado() {
-      navigator.clipboard.writeText(textoComAssinatura());
-      mostrarToast("Orçamento copiado!");
+      navigator.clipboard.writeText(aplicarAssinatura(ultimoResultado));
+      mostrarToast("Orçamento completo copiado!");
     }
 
     function enviarWhatsApp() {
-      const url = "https://wa.me/?text=" + encodeURIComponent(textoComAssinatura());
+      const url = "https://wa.me/?text=" + encodeURIComponent(aplicarAssinatura(ultimoResultado));
       window.open(url, "_blank");
     }
 
